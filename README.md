@@ -267,3 +267,9 @@ node helpdesk-ai/scripts/run-rag-acceptance.mjs
 SimpleVectorStore 僅保存在程序記憶體，重啟時會重新載入文件、切塊及建立向量。Spring AI Transformers 的 ONNX 實作使用 mean pooling；BAAI/bge-large-zh-v1.5 官方範例採 CLS pooling。此 MVP 保留 Spring AI starter 的標準 pooling 以維持最小架構，向量排序可能與官方參考實作不同。MCP Server 目前供本機開發，尚未加入身份驗證或授權。
 
 
+
+## Noodle 開發工作流
+
+從 [Noodle 操作說明](docs/noodle.md) 開始。開發工具與正式服務分開，Docker Compose 不會啟動代理。
+離線驗證可直接執行 `node --test scripts/noodle/*.test.mjs helpdesk-ai/scripts/*.test.mjs`。
+驗收腳本遇到未知案例 ID 會在發出請求前中止。API 失敗仍保留整批紀錄，結束碼為 1。成功取樣後仍需人工評分。

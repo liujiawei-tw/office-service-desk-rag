@@ -11,3 +11,7 @@ target/
 /frontend/.env
 /frontend/.env.*
 !/frontend/.env.example
+
+# Noodle
+/.noodle/
+/.worktrees
