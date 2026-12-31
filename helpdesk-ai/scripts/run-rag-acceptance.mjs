@@ -13,6 +13,10 @@ const outputPath = outputArg
 const selectedIds = valueAfter('--ids')?.split(',').map((id) => id.trim()).filter(Boolean);
 const timeoutMs = Number(valueAfter('--timeout-ms') ?? 120000);
 const cases = JSON.parse(await readFile(casesPath, 'utf8'));
+const unknownIds = selectedIds?.filter(id => !cases.some(c => c.test_id === id));
+if (unknownIds?.length) {
+  throw new Error('Unknown test IDs: ' + unknownIds.join(', '));
+}
 const selectedCases = selectedIds ? cases.filter((testCase) => selectedIds.includes(testCase.test_id)) : cases;
 
 if (selectedCases.length === 0) {
@@ -100,6 +104,8 @@ for (const testCase of selectedCases) {
     });
     console.log(`${testCase.test_id}: captured ${records.at(-1).actual_retrieved_chunks.length} chunk(s)`);
   } catch (error) {
+    // 保留整批紀錄，但讓自動化流程知道有案例未取得回應。
+    process.exitCode = 1;
     records.push(emptyRecord(testCase, `API 呼叫失敗：${error instanceof Error ? error.message : String(error)}`));
     console.log(`${testCase.test_id}: NOT_TESTED (API request failed)`);
   }

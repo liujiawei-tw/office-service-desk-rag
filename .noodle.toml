@@ -1,0 +1,17 @@
+mode = "supervised"
+
+[routing.defaults]
+provider = "codex"
+model = "gpt-5.4"
+
+[concurrency]
+max_concurrency = 1
+
+[skills]
+paths = [".agents/skills"]
+
+[adapters.backlog.scripts]
+sync = "scripts/noodle/backlog-sync"
+add = "scripts/noodle/backlog-add"
+edit = "scripts/noodle/backlog-edit"
+done = "scripts/noodle/backlog-done"
