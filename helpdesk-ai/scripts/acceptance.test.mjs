@@ -49,3 +49,25 @@ test('驗收腳本區分取樣成功、略過、未知 ID 與 API 失敗', async
   await assert.rejects(run('A01'), {code: 1});
   assert.match(JSON.parse(await readFile(output))[0].review_note, /503/);
 });
+
+test('API 逾時仍保留該題的錯誤紀錄並回傳失敗', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'rag-timeout-'));
+  t.after(() => rm(dir, {recursive: true, force: true}));
+  const server = createServer((req, res) => {
+    const timer = setTimeout(() => res.end('{}'), 3000);
+    res.once('close', () => clearTimeout(timer));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const output = join(dir, 'timeout.json');
+  await assert.rejects(promisify(execFile)(process.execPath, [
+    fileURLToPath(new URL('./run-rag-acceptance.mjs', import.meta.url)),
+    '--url', 'http://127.0.0.1:' + server.address().port,
+    '--ids', 'A01', '--timeout-ms', '250', '--output', output
+  ], {timeout: 8000}), {code: 1});
+  const [record] = JSON.parse(await readFile(output));
+  assert.equal(record.test_id, 'A01');
+  assert.equal(record.result, 'NOT_TESTED');
+  assert.match(record.review_note, /timeout|timed out/i);
+});

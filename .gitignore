@@ -14,4 +14,4 @@ target/
 
 # Noodle
 /.noodle/
-/.worktrees/
+/.worktrees

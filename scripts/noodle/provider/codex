@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+# 不轉送 Noodle 0.1.5 預設的停用沙箱參數。
+: "${NOODLE_SESSION_ID:?}" "${NOODLE_MODEL:?}"
+root=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+session="$root/.noodle/sessions/$NOODLE_SESSION_ID"
+case "${OFFICE_CODEX_MODE:-cli}" in
+  cli)
+    codex exec --sandbox workspace-write --ephemeral --json --model "$NOODLE_MODEL" - ;;
+  handoff)
+    # 既有 Codex 工作階段讀取派工內容，實作後回填結果。未回覆視為失敗。
+    umask 077
+    cat >"$session/request.tmp"
+    mv "$session/request.tmp" "$session/request.txt"
+    n=0
+    until [ -s "$session/result.txt" ]; do
+      [ ! -f "$session/failed" ] && [ "$n" -lt 900 ] || exit 1
+      sleep 1
+      n=$((n+1))
+    done
+    node -e 'const text=require("node:fs").readFileSync(process.argv[1],"utf8").trim();
+      if (!text) process.exit(1);
+      console.log(JSON.stringify({type:"item.completed",item:{type:"agent_message",text}}))' "$session/result.txt" ;;
+  *) echo 'Unknown OFFICE_CODEX_MODE' >&2; exit 1 ;;
+esac
+if [ "$(pwd -P)" != "$root" ]; then
+  # v0.1.5 即使設定 supervised 也可能嘗試合併，明確要求暫停。
+  noodle --project-dir "$root" event emit stage_message --session "$NOODLE_SESSION_ID" \
+    --payload '{"blocking":true,"message":"請人工檢查提交與測試結果後再合併"}' >&2
+fi
+if [ "${OFFICE_CODEX_MODE:-cli}" = handoff ]; then
+  printf '%s\n' '{"type":"turn.completed"}'
+fi
